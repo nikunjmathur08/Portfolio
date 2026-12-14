@@ -33,7 +33,7 @@ export const projects = [
     liveUrl: "https://apps.apple.com/in/app/kalaa-studio/id6759783810",
     featured: true,
     status: "Live on the App Store",
-    role: "Lead iOS Developer & Co-Founder",
+    role: "Co-Founder & Lead iOS Developer",
     team: "Team of 3",
     platform: "iOS (iPad-first experience)",
     tldr: {
@@ -196,13 +196,13 @@ export const projects = [
     tagline: "Private, confidence-first ASL learning with real-time on-device feedback",
     description: "Signie is an interactive ASL learning app that uses real-time camera tracking and on-device CoreML to provide gentle, private feedback as users practice hand signs. It gamifies the experience through structured learning stages and a supportive mascot character.",
     type: "Award-Winning iOS App • Accessibility",
-    year: "2025",
+    year: "2026",
     tools: ["SwiftUI", "CoreML", "VisionKit", "Swift", "Xcode", "Figma"],
     image: signieImg,
     featured: true,
     status: "Apple Swift Student Challenge Winner 2026",
     role: "Lead iOS Developer",
-    team: "Team of 3",
+    team: "Solo",
     platform: "iOS (On-device ML)",
     tldr: {
       what: "An interactive ASL learning app with camera-based real-time feedback and a supportive mascot-driven flow",
@@ -476,7 +476,7 @@ export const projects = [
     featured: true,
     status: "Feature-complete prototype",
     role: "Full Stack Developer",
-    team: "Team of 3",
+    team: "Team of 2",
     platform: "Web Application",
     tldr: {
       what: "A full-stack event discovery and interaction platform focused on community, not just listings",
@@ -514,14 +514,6 @@ export const projects = [
     },    
     technicalDecisions: [
       {
-        title: "Real-Time Interaction via WebSockets",
-        points: [
-          "Chose Socket.io to support live attendee conversations",
-          "Pre-event coordination and post-event discussion continuity"
-        ],
-        outcome: "Trade-off: More complexity in state synchronization - acceptable given the product goal"
-      },
-      {
         title: "MERN Stack for Team Velocity",
         points: [
           "MongoDB for flexible event and user schemas",
@@ -542,15 +534,9 @@ export const projects = [
       { label: "Frontend", value: "React with CSS Grid & Flexbox" },
       { label: "Backend", value: "Node.js + Express REST APIs" },
       { label: "Database", value: "MongoDB" },
-      { label: "Real-Time", value: "Socket.io for live messaging" },
       { label: "Auth", value: "JWT with refresh token rotation" }
     ],    
     challenges: [
-      {
-        title: "Chat Noise vs Signal",
-        problem: "Early chat implementations became overwhelming during active events.",
-        fix: "Scoped chats per event, basic moderation controls, notification throttling"
-      },
       {
         title: "Discovery Overload",
         problem: "Showing too many events reduced relevance.",
