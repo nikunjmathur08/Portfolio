@@ -1,6 +1,6 @@
 import ServiceUi from "../ui/ServiceUi";
 import Heading from "../ui/Heading";
-import { skills } from "../../data";
+import { skills } from "../../data/home";
 
 export default function Services() {
   return (

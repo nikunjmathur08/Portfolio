@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import profileImg from "/src/assets/images/profile.webp";
-import { ScrollTrigger } from "gsap/all";
+import profileImg from "/src/assets/images/profile.avif";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import Heading from "../ui/Heading";
 
@@ -11,27 +11,28 @@ export default function About() {
   const body = useRef(null);
 
   useEffect(() => {
-    ScrollTrigger.create({
-      trigger: aboutSection.current,
-      start: "top 20%",
-      // markers: true,
-      animation: gsap
-        .timeline()
-        .to(
-          heading.current,
-          { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 },
-          0
-        )
-        .to(
-          body.current,
-          { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 },
-          0.2
-        ),
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: aboutSection.current,
+        start: "top 20%",
+        animation: gsap
+          .timeline()
+          .to(
+            heading.current,
+            { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 },
+            0
+          )
+          .to(
+            body.current,
+            { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 },
+            0.2
+          ),
+        toggleActions: "play none none none",
+      });
+    }, aboutSection);
 
-      toggleActions: "play none none none",
-    });
-    ScrollTrigger.refresh();
-  }, [aboutSection]);
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section ref={aboutSection} aria-label="about me">
@@ -41,9 +42,10 @@ export default function About() {
           <img
             ref={profile}
             loading="lazy"
+            decoding="async"
             className="aspect-square h-auto w-full rounded-md object-cover object-center md:aspect-auto"
             src={profileImg}
-            width="600"
+            width="1200"
             height="800"
             alt="portrait image of Nikunj posing at an event"
           />
@@ -63,7 +65,7 @@ export default function About() {
               <br></br>I build iOS apps, from on-device ML experiences to App Store-shipped products — with Swift and SwiftUI at the core. I care deeply about the intersection of clean engineering and intentional design: software that feels as good as it works.
               <br></br>
               <br></br>
-              I bring a full-stack background from years of working across React, Node.js and the broader web ecosystem, which means I can prototype fast, own the product end-to-end, and collaborate well across the stack. But iOS is where I do my best work and where I'm heading.
+              I bring a full-stack background from years of working across React, Node.js and the broader web ecosystem, which means I can prototype fast, own the product end-to-end, and collaborate well across the stack. But iOS is where I do my best work and where I&apos;m heading.
             </p>
           </div>
         </div>

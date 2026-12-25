@@ -1,44 +1,30 @@
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Icon } from "@iconify/react";
+import Icon from "./ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { wwdc, siteConfig } from "../data";
+import { wwdc, siteConfig } from "../data/home";
+import { useScrollReveal } from "../utils/scrollReveal";
 
-
-const _mods = import.meta.glob(
-  "../assets/images/wwdc/img*.webp",
+const _fullMods = import.meta.glob(
+  "../assets/images/wwdc/full/img*.avif",
   { eager: true }
 );
-const WWDC_IMAGES = Object.keys(_mods)
-  .sort((a, b) => {
-    const n = (s) => parseInt(s.match(/img(\d+)/)?.[1] ?? "0");
-    return n(a) - n(b);
-  })
-  .map((k) => _mods[k].default);
+const _thumbMods = import.meta.glob(
+  "../assets/images/wwdc/thumbs/img*.avif",
+  { eager: true }
+);
 
-const useScrollReveal = (threshold = 0.1) => {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
+const sortByIndex = (mods) =>
+  Object.keys(mods)
+    .sort((a, b) => {
+      const n = (s) => parseInt(s.match(/img(\d+)/)?.[1] ?? "0");
+      return n(a) - n(b);
+    })
+    .map((k) => mods[k].default);
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.unobserve(el);
-        }
-      },
-      { threshold, rootMargin: "0px 0px -40px 0px" }
-    );
-    obs.observe(el);
-    return () => obs.unobserve(el);
-  }, [threshold]);
-
-  return { ref, visible };
-};
+const WWDC_FULL_IMAGES = sortByIndex(_fullMods);
+const WWDC_THUMB_IMAGES = sortByIndex(_thumbMods);
 
 const Reveal = ({ children, delay = 0, className = "", style: extraStyle, ...rest }) => {
   const { ref, visible } = useScrollReveal();
@@ -56,12 +42,14 @@ const Reveal = ({ children, delay = 0, className = "", style: extraStyle, ...res
   );
 };
 
-function Gallery({ images }) {
+function Gallery({ thumbs, fullImages }) {
   const trackRef = useRef(null);
   const tileRefs = useRef([]);
+  const itemWidthRef = useRef(280);
+  const scrollRafRef = useRef(null);
   const [loaded, setLoaded] = useState(() => {
-    const init = new Array(images.length).fill(false);
-    for (let i = 0; i < Math.min(3, images.length); i++) init[i] = true;
+    const init = new Array(thumbs.length).fill(false);
+    for (let i = 0; i < Math.min(4, thumbs.length); i++) init[i] = true;
     return init;
   });
   const [activeIdx, setActiveIdx] = useState(0);
@@ -70,6 +58,14 @@ function Gallery({ images }) {
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
+
+    const updateItemWidth = () => {
+      itemWidthRef.current = track.scrollWidth / Math.max(thumbs.length, 1);
+    };
+    updateItemWidth();
+
+    const ro = new ResizeObserver(updateItemWidth);
+    ro.observe(track);
 
     const obs = new IntersectionObserver(
       (entries) => {
@@ -88,14 +84,18 @@ function Gallery({ images }) {
       },
       {
         root: track,
-        rootMargin: "0px 200px 0px 200px",
+        rootMargin: "0px 240px 0px 240px",
         threshold: 0,
       }
     );
 
     tileRefs.current.forEach((el) => { if (el) obs.observe(el); });
-    return () => obs.disconnect();
-  }, [images.length]);
+    return () => {
+      obs.disconnect();
+      ro.disconnect();
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+    };
+  }, [thumbs.length]);
 
   useEffect(() => {
     if (lightbox === null) return;
@@ -111,16 +111,18 @@ function Gallery({ images }) {
 
   const scrollBy = (dir) => {
     if (!trackRef.current) return;
-    const el = trackRef.current;
-    const itemW = el.scrollWidth / images.length;
-    el.scrollBy({ left: dir * itemW, behavior: "smooth" });
+    trackRef.current.scrollBy({ left: dir * itemWidthRef.current, behavior: "smooth" });
   };
 
   const onScroll = () => {
-    if (!trackRef.current) return;
-    const el = trackRef.current;
-    const itemW = el.scrollWidth / images.length;
-    setActiveIdx(Math.min(images.length - 1, Math.round(el.scrollLeft / itemW)));
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = trackRef.current;
+      if (!el || !itemWidthRef.current) return;
+      const next = Math.min(thumbs.length - 1, Math.round(el.scrollLeft / itemWidthRef.current));
+      setActiveIdx((prev) => (prev === next ? prev : next));
+    });
   };
 
   return (
@@ -154,7 +156,7 @@ function Gallery({ images }) {
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         onScroll={onScroll}
       >
-        {images.map((src, i) => (
+        {thumbs.map((src, i) => (
           <button
             key={i}
             ref={(el) => (tileRefs.current[i] = el)}
@@ -183,7 +185,7 @@ function Gallery({ images }) {
       </div>
 
       <div className="mt-4 flex justify-center gap-1.5 flex-wrap">
-        {images.slice(0, 20).map((_, i) => (
+        {thumbs.slice(0, 22).map((_, i) => (
           <span
             key={i}
             className="rounded-full transition-all duration-300"
@@ -205,7 +207,7 @@ function Gallery({ images }) {
           aria-label="Photo lightbox"
         >
           {/* Full-page blur + dim */}
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-xl" />
+          <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" />
 
           {/* Close — always top-right, above everything */}
           <button
@@ -226,7 +228,7 @@ function Gallery({ images }) {
               <Icon icon="ph:caret-left" width={22} />
             </button>
           )}
-          {lightbox < images.length - 1 && (
+          {lightbox < fullImages.length - 1 && (
             <button
               className="absolute right-4 top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-white/8 text-white/80 backdrop-blur-sm transition-all duration-200 hover:bg-white/15 hover:text-white active:scale-95 md:flex md:right-8"
               onClick={(e) => { e.stopPropagation(); setLightbox((l) => l + 1); }}
@@ -242,7 +244,7 @@ function Gallery({ images }) {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={images[lightbox]}
+              src={fullImages[lightbox]}
               alt={`WWDC26 photo ${lightbox + 1}`}
               className="max-h-[78vh] max-w-full rounded-2xl object-contain shadow-[0_32px_80px_rgba(0,0,0,0.6)]"
             />
@@ -259,13 +261,13 @@ function Gallery({ images }) {
               </button>
 
               <p className="font-grotesk text-sm text-white/40">
-                {lightbox + 1} / {images.length}
+                {lightbox + 1} / {fullImages.length}
               </p>
 
               <button
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/8 text-white/80 backdrop-blur-sm transition-all duration-200 hover:bg-white/15 hover:text-white active:scale-95 disabled:opacity-30"
                 onClick={(e) => { e.stopPropagation(); setLightbox((l) => l + 1); }}
-                disabled={lightbox === images.length - 1}
+                disabled={lightbox === fullImages.length - 1}
                 aria-label="Next photo"
               >
                 <Icon icon="ph:caret-right" width={20} />
@@ -274,7 +276,7 @@ function Gallery({ images }) {
 
             {/* Desktop counter */}
             <p className="mt-4 hidden font-grotesk text-sm text-white/35 md:block">
-              {lightbox + 1} / {images.length}
+              {lightbox + 1} / {fullImages.length}
             </p>
           </div>
         </div>,
@@ -364,9 +366,14 @@ export default function WWDCPage() {
           content="One of 350 developers selected globally as an Apple Swift Student Challenge Winner, invited to WWDC26 at Apple Park, Cupertino."
         />
         <link rel="canonical" href={`${siteConfig.url}/wwdc`} />
+        <meta property="og:url" content={`${siteConfig.url}/wwdc`} />
         <meta property="og:title" content={`WWDC26 @ Apple Park | ${siteConfig.name}`} />
         <meta property="og:description" content={wwdc.intro} />
         <meta property="og:type" content="article" />
+        <meta property="og:image" content={`${siteConfig.url}/og-image.jpg`} />
+        <meta name="twitter:title" content={`WWDC26 @ Apple Park | ${siteConfig.name}`} />
+        <meta name="twitter:description" content={wwdc.intro} />
+        <meta name="twitter:image" content={`${siteConfig.url}/og-image.jpg`} />
       </Helmet>
 
       <div className="min-h-screen bg-accent-400 text-secondary-400 pb-20">
@@ -398,10 +405,10 @@ export default function WWDCPage() {
 
         <Reveal delay={60}>
           <div className="mx-auto max-w-5xl px-5 md:px-10">
-            {WWDC_IMAGES[0] && (
+            {WWDC_FULL_IMAGES[0] && (
               <figure className="overflow-hidden rounded-2xl border border-secondary-400/20 transition-transform duration-500 hover:scale-[1.006]">
                 <img
-                  src={WWDC_IMAGES[0]}
+                  src={WWDC_FULL_IMAGES[0]}
                   alt="WWDC26 @ Apple Park"
                   className="h-auto w-full object-cover"
                   loading="eager"
@@ -443,7 +450,7 @@ export default function WWDCPage() {
               <h2 className="mb-6 font-general text-2xl font-semibold text-white">
                 Photos from the week
               </h2>
-              <Gallery images={WWDC_IMAGES.slice(1)} />
+              <Gallery thumbs={WWDC_THUMB_IMAGES.slice(1)} fullImages={WWDC_FULL_IMAGES.slice(1)} />
             </section>
           </Reveal>
 

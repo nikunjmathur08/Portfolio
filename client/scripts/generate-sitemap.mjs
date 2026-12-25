@@ -2,12 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(process.cwd());
-const dataPath = resolve(root, "src/data.js");
+const dataPath = resolve(root, "src/data/home.js");
 const sitemapPath = resolve(root, "public/sitemap.xml");
-const baseUrl = "https://nikunjmathur.vercel.app";
+const baseUrl = "https://nikunjmathur.tech";
 
 const dataSource = readFileSync(dataPath, "utf8");
-const slugMatches = [...dataSource.matchAll(/slug:\s*"([^"]+)"/g)];
+const slugMatches = [...dataSource.matchAll(/"?slug"?:\s*"([^"]+)"/g)];
 const slugs = [...new Set(slugMatches.map((match) => match[1]))];
 const lastmod = new Date().toISOString().split("T")[0];
 
@@ -16,6 +16,11 @@ const urls = [
     loc: `${baseUrl}/`,
     changefreq: "weekly",
     priority: "1.0",
+  },
+  {
+    loc: `${baseUrl}/wwdc`,
+    changefreq: "monthly",
+    priority: "0.8",
   },
   ...slugs.map((slug) => ({
     loc: `${baseUrl}/projects/${slug}`,

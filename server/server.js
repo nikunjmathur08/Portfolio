@@ -1,7 +1,8 @@
 const express = require('express');
-const dotenv = require('dotenv').config();
-const cookieParser = require('cookie-parser');
+require('dotenv').config();
 const cors = require('cors');
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const app = express()
 
@@ -10,9 +11,7 @@ const allowedOrigins = process.env.CORS_ORIGIN
   : '*';
 
 app.use(cors({ origin: allowedOrigins }));
-app.use(cookieParser());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '16kb' }));
 
 app.get('/test', (req, res) => {
   res.status(200).json({ message: "Test route working fine!" });
@@ -39,8 +38,7 @@ app.post('/send', async (req, res) => {
     });
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!EMAIL_REGEX.test(email)) {
     return res.status(400).json({ error: 'Please provide a valid email address.' });
   }
 

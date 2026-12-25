@@ -85,12 +85,19 @@
     clip-path: polygon(0 0, 100% 0%, 100% 100%, 0 100%);
   }
 
-  /* WWDC card — gradient glow around the card via box-shadow (never over content) */
+  /* WWDC card — GPU-composited gradient glow via pseudo-element opacity */
   .wwdc-card {
+    position: relative;
     border-radius: 1rem;
-    transition: box-shadow 0.5s ease;
   }
-  .wwdc-card:hover {
+  .wwdc-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease;
     box-shadow:
       -14px -6px 28px -6px rgba(244, 197, 66, 0.45),
       0px  -14px 28px -6px rgba(242, 138, 61, 0.38),
@@ -98,5 +105,8 @@
       16px   0px 28px -6px rgba(185, 103, 199, 0.32),
       14px  12px 28px -6px rgba(76, 143, 232, 0.4),
       0px   16px 28px -6px rgba(104, 201, 165, 0.38);
+  }
+  .wwdc-card:hover::before {
+    opacity: 1;
   }
 }

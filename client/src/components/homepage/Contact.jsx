@@ -1,39 +1,88 @@
-import { Icon } from "@iconify/react";
+import Icon from "../ui/Icon";
 import { useEffect, useState, useRef } from "react";
-import { ScrollTrigger } from "gsap/all";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import Heading from "../ui/Heading";
 
+gsap.registerPlugin(ScrollTrigger);
+
+// Isolated leaf component so 1s clock ticks never re-render the Contact tree,
+// and paused when scrolled off-screen or when the browser tab is hidden.
+function LiveClock() {
+  const [time, setTime] = useState(() => new Date().toLocaleTimeString());
+  const clockRef = useRef(null);
+
+  useEffect(() => {
+    const el = clockRef.current;
+    if (!el) return;
+
+    let timer = null;
+    let isVisible = false;
+
+    const start = () => {
+      if (timer || document.hidden || !isVisible) return;
+      setTime(new Date().toLocaleTimeString());
+      timer = setInterval(() => {
+        setTime(new Date().toLocaleTimeString());
+      }, 1000);
+    };
+
+    const stop = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) start();
+        else stop();
+      },
+      { threshold: 0 }
+    );
+
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    observer.observe(el);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      stop();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return <span ref={clockRef}>{time}</span>;
+}
+
 export default function Contact() {
-  const [time, setTime] = useState(new Date().toLocaleTimeString());
   const [buttonText, setButtonText] = useState("Send Message");
 
-  const heading = useRef(null)
-  const body = useRef(null)
-  const contactSection = useRef(null)
+  const heading = useRef(null);
+  const body = useRef(null);
+  const contactSection = useRef(null);
   const apiURL = import.meta.env.VITE_APP_API_URL;
 
   useEffect(() => {
-    ScrollTrigger.create({
-      trigger: contactSection.current,
-      start:"180px bottom",
-      // markers: true,
-      animation: gsap
-        .timeline()
-        .to(heading.current, { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 }, 0)
-        .to(body.current, { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 }, 0.2),
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: contactSection.current,
+        start: "180px bottom",
+        animation: gsap
+          .timeline()
+          .to(heading.current, { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 }, 0)
+          .to(body.current, { opacity: 1, y: 0, ease: "power4.out", duration: 1.25 }, 0.2),
+        toggleActions: "play none none none",
+      });
+    }, contactSection);
 
-      toggleActions: "play none none none",
-    });
-    ScrollTrigger.refresh();
-
-  }, [contactSection])
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTime(new Date().toLocaleTimeString());
-    }, 1000);
-    return () => clearInterval(timer);
+    return () => ctx.revert();
   }, []);
 
   const sendEmail = async (e) => {
@@ -159,7 +208,7 @@ export default function Contact() {
               className="button group mt-10 border duration-200 hover:border-accent-400 hover:bg-transparent"
             >
               <span className="relative">
-                <span className="absolute top-4 h-1 w-0 bg-secondary-700 opacity-90 duration-300 ease-inOut group-hover:w-full"></span>
+                <span className="absolute top-4 h-1 w-full origin-left scale-x-0 bg-secondary-700 opacity-90 transition-transform duration-300 ease-in-out group-hover:scale-x-100"></span>
                 <span className="group-hover:text-accent-400">
                   {buttonText}
                 </span>
@@ -178,7 +227,7 @@ export default function Contact() {
                 rel="noreferrer"
               >
                 <span>nikunjmathur0810@gmail.com</span>
-                <span className="absolute bottom-0 left-0 h-[0.12em] w-0 rounded-full bg-secondary-600 duration-300 ease-in-out group-hover:w-full"></span>
+                <span className="absolute bottom-0 left-0 h-[0.12em] w-full origin-left scale-x-0 rounded-full bg-secondary-600 transition-transform duration-300 ease-in-out group-hover:scale-x-100"></span>
               </a>
               <a
                 href="https://drive.google.com/file/d/10oU_LPu2yACsx3lZIBjTJyC44mN_N-O2/view?usp=sharing"
@@ -187,7 +236,7 @@ export default function Contact() {
                 rel="noreferrer"
               >
                 <span>Resume</span>
-                <span className="absolute bottom-0 left-0 h-[0.12em] w-0 rounded-full bg-secondary-600 duration-300 ease-in-out group-hover:w-full"></span>
+                <span className="absolute bottom-0 left-0 h-[0.12em] w-full origin-left scale-x-0 rounded-full bg-secondary-600 transition-transform duration-300 ease-in-out group-hover:scale-x-100"></span>
               </a>
              
             </div>
@@ -204,7 +253,7 @@ export default function Contact() {
                 <Icon icon="pajamas:github" color="#666" />
                 <div className="relative">
                   <span>Github</span>
-                  <span className="absolute bottom-0 left-0 h-[0.10em] w-0 rounded-full bg-secondary-600 duration-300 ease-in-out group-hover:w-full"></span>
+                  <span className="absolute bottom-0 left-0 h-[0.10em] w-full origin-left scale-x-0 rounded-full bg-secondary-600 transition-transform duration-300 ease-in-out group-hover:scale-x-100"></span>
                 </div>
               </a>
               <a
@@ -216,7 +265,7 @@ export default function Contact() {
                 <Icon icon="pajamas:linkedin" color="#666" />
                 <div className="relative">
                   <span>LinkedIn</span>
-                  <span className="absolute bottom-0 left-0 h-[0.12em] w-0 rounded-full bg-secondary-600 duration-300 ease-in-out group-hover:w-full"></span>
+                  <span className="absolute bottom-0 left-0 h-[0.12em] w-full origin-left scale-x-0 rounded-full bg-secondary-600 transition-transform duration-300 ease-in-out group-hover:scale-x-100"></span>
                 </div>
               </a>
               <a
@@ -228,7 +277,7 @@ export default function Contact() {
                 <Icon icon="pajamas:twitter" color="#666" />
                 <div className="relative">
                   <span>X</span>
-                  <span className="absolute bottom-0 left-0 h-[0.12em] w-0 rounded-full bg-secondary-600 duration-300 ease-in-out group-hover:w-full"></span>
+                  <span className="absolute bottom-0 left-0 h-[0.12em] w-full origin-left scale-x-0 rounded-full bg-secondary-600 transition-transform duration-300 ease-in-out group-hover:scale-x-100"></span>
                 </div>
               </a>
             </div>
@@ -237,8 +286,8 @@ export default function Contact() {
             <h4 className="text-body-1 font-semibold 2xl:text-4xl">Location</h4>
             <div className="space-y-2 text-body-2 2xl:text-3xl">
               <p>
-                New Delhi, India <br></br>
-                {time}
+                New Delhi, India <br />
+                <LiveClock />
               </p>
             </div>
           </div>

@@ -1,50 +1,22 @@
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { projects, siteConfig } from "../data";
-import { Icon } from "@iconify/react";
-import { useEffect, useRef, useState } from "react";
-
-// Custom hook for scroll animations
-const useScrollAnimation = () => {
-  const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
-    );
-
-    if (ref.current) {
-      observer.observe(ref.current);
-    }
-
-    return () => {
-      if (ref.current) {
-        observer.unobserve(ref.current);
-      }
-    };
-  }, []);
-
-  return { ref, isVisible };
-};
+import { siteConfig } from "../data/home";
+import { projects } from "../data/projects";
+import Icon from "./ui/Icon";
+import { useState } from "react";
+import { useScrollReveal } from "../utils/scrollReveal";
 
 // Animated wrapper component
 const AnimatedSection = ({ children, delay = 0 }) => {
-  const { ref, isVisible } = useScrollAnimation();
-  
+  const { ref, visible: isVisible } = useScrollReveal(0.1, "0px 0px -50px 0px");
+
   return (
     <div
       ref={ref}
       className={`transition-all duration-700 ease-out ${
-        isVisible 
-          ? 'opacity-100 translate-y-0' 
-          : 'opacity-0 translate-y-8'
+        isVisible
+          ? "opacity-100 translate-y-0"
+          : "opacity-0 translate-y-8"
       }`}
       style={{ transitionDelay: `${delay}ms` }}
     >
@@ -54,7 +26,7 @@ const AnimatedSection = ({ children, delay = 0 }) => {
 };
 
 const Section = ({ title, children, className = "", delay = 0 }) => {
-  const { ref, isVisible } = useScrollAnimation();
+  const { ref, visible: isVisible } = useScrollReveal(0.1, "0px 0px -50px 0px");
   
   return (
     <section 
@@ -134,7 +106,7 @@ const FlowStep = ({ step, index }) => (
 
 const ImageGallery = ({ images, title = "Project Gallery" }) => {
   const [selectedImage, setSelectedImage] = useState(null);
-  const { ref, isVisible } = useScrollAnimation();
+  const { ref, visible: isVisible } = useScrollReveal(0.1, "0px 0px -50px 0px");
 
   if (!images || images.length === 0) return null;
 
@@ -234,11 +206,11 @@ export default function ProjectPage() {
         <meta property="og:description" content={project.description} />
         <meta property="og:type" content="article" />
         <meta property="og:url" content={`${siteConfig.url}/projects/${project.slug}`} />
-        <meta property="og:image" content="https://nikunjmathur.vercel.app/og-image.png" />
+        <meta property="og:image" content={`${siteConfig.url}/og-image.jpg`} />
         <meta property="og:image:alt" content={`${project.name} project preview`} />
         <meta name="twitter:title" content={`${project.name} | ${siteConfig.name}`} />
         <meta name="twitter:description" content={project.description} />
-        <meta name="twitter:image" content="https://nikunjmathur.vercel.app/og-image.png" />
+        <meta name="twitter:image" content={`${siteConfig.url}/og-image.jpg`} />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
@@ -252,7 +224,7 @@ export default function ProjectPage() {
                 "dateCreated": project.year,
                 "keywords": project.tools.join(", "),
                 "url": `${siteConfig.url}/projects/${project.slug}`,
-                "image": "https://nikunjmathur.vercel.app/og-image.png"
+                "image": `${siteConfig.url}/og-image.jpg`
               },
               {
                 "@type": "BreadcrumbList",
@@ -333,6 +305,8 @@ export default function ProjectPage() {
             <figure className="img overflow-hidden rounded-2xl border border-secondary-400/20 hover:scale-[1.01] transition-transform duration-500">
               <img
                 src={project.image}
+                width={project.width}
+                height={project.height}
                 alt={`${project.name} hero screenshot`}
                 className="w-full h-auto object-cover"
                 loading="eager"
@@ -585,9 +559,12 @@ export default function ProjectPage() {
                     <div className="aspect-video overflow-hidden">
                       <img
                         src={p.image}
+                        width={p.width}
+                        height={p.height}
                         alt={p.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
+                        decoding="async"
                       />
                     </div>
                     <div className="p-5">

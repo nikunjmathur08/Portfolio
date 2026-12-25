@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nikunjmathur.vercel.app/sitemap.xml
-Host: https://nikunjmathur.vercel.app
+Sitemap: https://nikunjmathur.tech/sitemap.xml

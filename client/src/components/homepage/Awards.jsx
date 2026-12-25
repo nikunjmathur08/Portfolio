@@ -1,5 +1,5 @@
 import Heading from "../ui/Heading";
-import { awards } from "../../data";
+import { awards } from "../../data/home";
 
 export default function Awards({ forwardedRef }) {
   return (

@@ -2,24 +2,17 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Icon } from "@iconify/react";
+import Icon from "../ui/Icon";
 import Heading from "../ui/Heading";
-import { experience, wwdc } from "../../data";
+import { experience, wwdc } from "../../data/home";
+import previewImg6 from "../../assets/images/wwdc/thumbs/img6.avif";
+import previewImg7 from "../../assets/images/wwdc/thumbs/img7.avif";
+import previewImg8 from "../../assets/images/wwdc/thumbs/img8.avif";
+import previewImg15 from "../../assets/images/wwdc/thumbs/img15.avif";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const _previewMods = import.meta.glob(
-  "../../assets/images/wwdc/img*.webp",
-  { eager: true }
-);
-
-const ALL_KEYS = Object.keys(_previewMods).sort((a, b) => {
-  const n = (s) => parseInt(s.match(/img(\d+)/)?.[1] ?? "0");
-  return n(a) - n(b);
-});
-const PREVIEW_SRCS = [6, 5, 7, 14]
-  .map((i) => ALL_KEYS[i] && _previewMods[ALL_KEYS[i]]?.default)
-  .filter(Boolean);
+const PREVIEW_SRCS = [previewImg7, previewImg6, previewImg8, previewImg15];
 
 function WWDCCard({ cardRef }) {
   const navigate = useNavigate();
@@ -81,6 +74,7 @@ function WWDCCard({ cardRef }) {
                   loading="lazy"
                   decoding="async"
                   fetchPriority="low"
+                  className="h-full w-full object-cover"
                   style={{ transitionDelay: `${i * 40}ms` }}
                 />
                 {i === PREVIEW_SRCS.length - 1 && (
@@ -136,7 +130,7 @@ function ExperienceCard({ item, cardRef }) {
               />
               <span className="relative">
                 {isLive ? "Live" : "Code"}
-                <span className="absolute bottom-0 left-0 h-px w-0 bg-secondary-400 transition-all duration-300 group-hover/link:w-full" />
+                <span className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-secondary-400 transition-transform duration-300 group-hover/link:scale-x-100" />
               </span>
             </a>
           )}
@@ -206,8 +200,6 @@ export default function Experience({ forwardedRef }) {
           }
         );
       }
-
-      ScrollTrigger.refresh();
     });
     return () => ctx.revert();
   }, []);

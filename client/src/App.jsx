@@ -1,6 +1,13 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useRef, useLayoutEffect } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Lenis from "lenis";
@@ -15,15 +22,21 @@ import Experience from "./components/homepage/Experience";
 import Works from "./components/homepage/Works";
 import Contact from "./components/homepage/Contact";
 import Footer from "./components/ui/Footer";
-import ProjectPage from "./components/ProjectPage";
-import WWDCPage from "./components/WWDCPage";
-import { siteConfig } from "./data";
+import { siteConfig } from "./data/home";
+
+const ProjectPage = lazy(() => import("./components/ProjectPage"));
+const WWDCPage = lazy(() => import("./components/WWDCPage"));
+
 gsap.registerPlugin(ScrollTrigger);
 
-// Homepage component
-const HomePage = () => {
+const RouteFallback = () => (
+  <div className="min-h-screen bg-accent-400" aria-hidden="true" />
+);
 
+// Homepage component
+const HomePage = ({ onScrollToTop }) => {
   const sectionRefs = useRef([]);
+  const themeControllerRef = useRef(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -35,7 +48,6 @@ const HomePage = () => {
           ScrollTrigger.create({
             trigger: heading,
             start: "top 550px",
-            // markers: true,
             end: "bottom 550px",
             animation: gsap.to(individualHeading, {
               opacity: 1,
@@ -47,6 +59,8 @@ const HomePage = () => {
           });
         });
       });
+
+      // Single consolidated refresh after Hero pin and all child triggers mount
       ScrollTrigger.refresh();
     });
 
@@ -58,11 +72,16 @@ const HomePage = () => {
       <Helmet>
         <title>{siteConfig.title}</title>
         <meta name="description" content={siteConfig.description} />
-        <link rel="canonical" href={siteConfig.url} />
+        <link rel="canonical" href={`${siteConfig.url}/`} />
       </Helmet>
-      <div className="bg-secondary-100">
-        <NavBar sectionRefs={sectionRefs.current} />
-        <Hero />
+      <div id="page-theme-root" className="bg-secondary-100">
+        <NavBar
+          sectionRefs={sectionRefs.current}
+          themeControllerRef={themeControllerRef}
+        />
+        <Hero
+          onDarkChange={(dark) => themeControllerRef.current?.setHeroDark(dark)}
+        />
         <main className="px-5 md:px-10 xl:px-20 2xl:px-28">
           <Role forwardedRef={(el) => (sectionRefs.current[0] = el)} />
           <About />
@@ -72,7 +91,7 @@ const HomePage = () => {
           <Works forwardedRef={(el) => (sectionRefs.current[3] = el)} />
           <Contact />
         </main>
-        <Footer />
+        <Footer onScrollToTop={onScrollToTop} />
       </div>
     </>
   );
@@ -83,19 +102,21 @@ const App = () => {
   const location = useLocation();
   const lenisRef = useRef(null);
 
-  // Initialize Lenis globally
+  // Sync Lenis to GSAP's ticker (single rAF loop + proper cleanup)
   useEffect(() => {
     const lenis = new Lenis();
     lenisRef.current = lenis;
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
+
+    const update = (time) => {
+      lenis.raf(time * 1000);
+    };
 
     lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(update);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
+      gsap.ticker.remove(update);
       lenis.destroy();
       lenisRef.current = null;
     };
@@ -103,8 +124,8 @@ const App = () => {
 
   // Handle scroll to top or hash on route change
   useLayoutEffect(() => {
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
     }
 
     if (location.hash) {
@@ -119,19 +140,29 @@ const App = () => {
     } else {
       window.scrollTo(0, 0);
       document.body.scrollTo(0, 0);
-      
+
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true });
       }
     }
   }, [location.pathname, location.hash]);
 
+  const handleScrollToTop = useCallback(() => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/projects/:slug" element={<ProjectPage />} />
-      <Route path="/wwdc" element={<WWDCPage />} />
-    </Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/" element={<HomePage onScrollToTop={handleScrollToTop} />} />
+        <Route path="/projects/:slug" element={<ProjectPage />} />
+        <Route path="/wwdc" element={<WWDCPage />} />
+      </Routes>
+    </Suspense>
   );
 };
 
