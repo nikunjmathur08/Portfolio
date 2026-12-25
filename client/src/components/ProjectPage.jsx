@@ -257,7 +257,7 @@ export default function ProjectPage() {
       <div className="min-h-screen bg-accent-400 text-secondary-400 pb-16">
         {/* Navigation */}
         <nav className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-4 md:px-8 py-2 bg-accent-400/90 backdrop-blur-xl border-b border-white/10">
-          <Link to="/" className="flex items-center gap-2 text-secondary-300 text-sm hover:text-white transition-colors min-h-[44px] min-w-[44px] px-2">
+          <Link to="/" state={{ restoreScroll: true }} className="flex items-center gap-2 text-secondary-300 text-sm hover:text-white transition-colors min-h-[44px] min-w-[44px] px-2">
             <Icon icon="mdi:arrow-left" className="text-lg" />
             <span className="hidden sm:inline">Back to Home</span>
           </Link>
@@ -581,7 +581,7 @@ export default function ProjectPage() {
 
         {/* Footer */}
         <footer className="text-center py-8 border-t border-secondary-400/10">
-          <Link to="/" className="inline-flex items-center gap-2 text-secondary-500 text-sm hover:text-white transition-colors min-h-[44px] px-4 py-2">
+          <Link to="/" state={{ restoreScroll: true }} className="inline-flex items-center gap-2 text-secondary-500 text-sm hover:text-white transition-colors min-h-[44px] px-4 py-2">
             <Icon icon="mdi:arrow-left" />
             Back to all projects
           </Link>

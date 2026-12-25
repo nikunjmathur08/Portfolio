@@ -379,7 +379,8 @@ export default function WWDCPage() {
       <div className="min-h-screen bg-accent-400 text-secondary-400 pb-20">
         <nav className="fixed top-0 inset-x-0 z-50 flex items-center justify-between border-b border-white/5 bg-accent-400/90 px-5 py-2 backdrop-blur-xl md:px-10">
           <Link
-            to="/#experience"
+            to="/"
+            state={{ restoreScroll: true }}
             className="flex min-h-[44px] items-center gap-2 px-2 font-grotesk text-sm text-secondary-400 transition-colors hover:text-white"
           >
             <Icon icon="ph:arrow-left" width={16} />
@@ -469,7 +470,8 @@ export default function WWDCPage() {
         </main>
         <footer className="border-t border-secondary-400/10 py-8 text-center">
           <Link
-            to="/#experience"
+            to="/"
+            state={{ restoreScroll: true }}
             className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 font-grotesk text-sm text-secondary-500 transition-colors hover:text-white"
           >
             <Icon icon="ph:arrow-left" width={15} />

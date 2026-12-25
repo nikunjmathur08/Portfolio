@@ -128,7 +128,7 @@ const INHERIT_FONT = {
   letterSpacing: "inherit",
 };
 
-export default function Hero({ onDarkChange }) {
+export default function Hero({ onDarkChange, onReady }) {
   const sectionRef = useRef(null);
   const headlineRef = useRef(null);
   const word1Ref = useRef(null);
@@ -140,6 +140,7 @@ export default function Hero({ onDarkChange }) {
   const scrollWrapRef = useRef(null);
   const scrollLineRef = useRef(null);
   const onDarkChangeRef = useRef(onDarkChange);
+  const onReadyRef = useRef(onReady);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -147,8 +148,13 @@ export default function Hero({ onDarkChange }) {
   }, [onDarkChange]);
 
   useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
+
+  useEffect(() => {
     const section = sectionRef.current;
     const headline = headlineRef.current;
+    const canvas = canvasRef.current;
     const word1 = word1Ref.current;
     const word2 = word2Ref.current;
     const word3 = word3Ref.current;
@@ -160,6 +166,7 @@ export default function Hero({ onDarkChange }) {
     if (
       !section ||
       !headline ||
+      !canvas ||
       !word1 ||
       !word2 ||
       !word3 ||
@@ -175,7 +182,7 @@ export default function Hero({ onDarkChange }) {
 
     let cancelled = false;
     let ctx;
-    let cancelSettle = () => {};
+    let removePaint = () => {};
 
     const setup = () => {
       if (cancelled) return;
@@ -194,10 +201,7 @@ export default function Hero({ onDarkChange }) {
         // Ensure intro word transforms never conflict with ScrollTrigger's headline transform
         const introTl = gsap.timeline();
 
-        const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-        const useCanvas = isSafari || window.matchMedia("(pointer: coarse)").matches;
-
-        const painter = createZoomCanvas(canvasRef.current, section, headline);
+        const painter = createZoomCanvas(canvas, section, headline);
         let captured = false;
 
         if (prefersReducedMotion) {
@@ -356,7 +360,7 @@ export default function Hero({ onDarkChange }) {
         if (prefersReducedMotion) return;
 
         const prepare = () => {
-          if (!painter || introTl.progress() < 1) return;
+          if (cancelled || !painter || introTl.progress() < 1) return;
           painter.capture();
           captured = true;
         };
@@ -364,8 +368,6 @@ export default function Hero({ onDarkChange }) {
 
         const isDesktop = window.matchMedia("(min-width: 768px)").matches;
         let wasDark = false;
-        let prevZoom = null;
-        let lagZoom = null;
         let next = null;
         let shown = null;
         let blurred = false;
@@ -383,6 +385,7 @@ export default function Hero({ onDarkChange }) {
           shown = next;
         };
         gsap.ticker.add(paint);
+        removePaint = () => gsap.ticker.remove(paint);
 
         gsap.set(headline, {
           transformOrigin: `${metrics.originX}px ${metrics.originY}px`,
@@ -397,7 +400,7 @@ export default function Hero({ onDarkChange }) {
         let tween;
 
         const syncDark = (st) => {
-          if (!st) return;
+          if (cancelled || !st) return;
           // Require BOTH live ScrollTrigger position and scrubbed progress so fast
           // flicks back to top never get stuck light while scrub catches up.
           const isDark = st.isActive && st.progress >= 0.82 && proxy.p >= 0.82;
@@ -408,6 +411,7 @@ export default function Hero({ onDarkChange }) {
         };
 
         const render = (prog) => {
+          if (cancelled) return;
           // If user starts scrolling mid-intro, settle words immediately so zoom stays locked on "j"
           if (prog > 0.005 && introTl.progress() < 1) {
             introTl.progress(1);
@@ -435,7 +439,7 @@ export default function Hero({ onDarkChange }) {
             captured = true;
           }
           headline.style.visibility = zooming ? "hidden" : "visible";
-          canvasRef.current.style.visibility = zooming ? "visible" : "hidden";
+          canvas.style.visibility = zooming ? "visible" : "hidden";
           next = zooming && prog < 0.89 ? { s: scale, tx: x, ty: y } : null;
 
           // Scroll indicator fades out right away
@@ -480,15 +484,14 @@ export default function Hero({ onDarkChange }) {
             refreshPriority: 10,
             invalidateOnRefresh: false,
             onRefresh: (st) => {
+              if (cancelled) return;
               prepare();
               shown = null;
               syncDark(st);
             },
             onRefreshInit: () => {
+              if (cancelled) return;
               captured = false;
-              prevZoom = null;
-              lagZoom = null;
-              cancelSettle();
               if (introTl.progress() < 1) return;
               metrics = measureLetterStem(section, headline, headline, target, "j");
               gsap.set(headline, {
@@ -496,24 +499,18 @@ export default function Hero({ onDarkChange }) {
               });
             },
             onLeave: () => {
-              prevZoom = null;
-              lagZoom = null;
-              cancelSettle();
+              if (cancelled) return;
               if (wasDark) {
                 wasDark = false;
                 onDarkChangeRef.current?.(false);
               }
             },
             onEnterBack: (st) => {
-              prevZoom = null;
-              lagZoom = null;
-              cancelSettle();
+              if (cancelled) return;
               syncDark(st);
             },
             onLeaveBack: () => {
-              prevZoom = null;
-              lagZoom = null;
-              cancelSettle();
+              if (cancelled) return;
               if (wasDark) {
                 wasDark = false;
                 onDarkChangeRef.current?.(false);
@@ -527,19 +524,23 @@ export default function Hero({ onDarkChange }) {
     // Wait for webfont metrics so stem measurement is exact on cold loads
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
+        if (cancelled) return;
         setup();
         ScrollTrigger.refresh();
+        onReadyRef.current?.();
       });
     } else {
       setup();
+      ScrollTrigger.refresh();
+      onReadyRef.current?.();
     }
 
     return () => {
       cancelled = true;
-      cancelSettle();
+      removePaint();
       ctx?.revert();
       headline.style.visibility = "";
-      if (canvasRef.current) canvasRef.current.style.visibility = "hidden";
+      canvas.style.visibility = "hidden";
     };
   }, []);
 

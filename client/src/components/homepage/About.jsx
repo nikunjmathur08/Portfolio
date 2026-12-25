@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import profileImg from "/src/assets/images/profile.avif";
+import profileImg from "/src/assets/images/profile2.avif";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import Heading from "../ui/Heading";
@@ -43,10 +43,10 @@ export default function About() {
             ref={profile}
             loading="lazy"
             decoding="async"
-            className="aspect-square h-auto w-full rounded-md object-cover object-center md:aspect-auto"
+            className="aspect-square h-auto w-full rounded-2xl object-cover object-center md:aspect-auto"
             src={profileImg}
-            width="1200"
-            height="800"
+            width="1600"
+            height="1200"
             alt="portrait image of Nikunj posing at an event"
           />
         </div>
